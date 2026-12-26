@@ -1,7 +1,4 @@
----
-modificado: 26/12/2026 03:09
-criado: 26/12/2026 02:57
----
+
 # ArcaneCode
 
 **Turn Code into Arcane Geometry.**

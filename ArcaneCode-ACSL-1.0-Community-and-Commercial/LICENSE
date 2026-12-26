@@ -1,0 +1,164 @@
+ARCANECode SOURCE AVAILABLE LICENSE (ACSL)
+Version 1.0 — Draft
+
+Copyright (c) 2026 ArcaneCode Project
+All rights reserved, except as expressly granted below.
+
+This is a source-available license, not an OSI-approved open-source license.
+Commercial use is subject to the terms below and a separate written
+commercial license where required.
+
+1. DEFINITIONS
+
+"Software" means ArcaneCode and the source code, documentation, and
+modifications distributed as part of this project, excluding Third-Party
+Components.
+
+"Non-Commercial Use" means personal, educational, academic, research,
+hobby, and community use that is not primarily intended for commercial
+advantage or monetary compensation and is not performed as part of an
+organization's internal business operations.
+
+"Commercial Product" means a product or service that is sold, licensed,
+provided for a fee, subscription, paid access, advertising revenue, or
+other commercial consideration, and that incorporates, distributes,
+integrates, or materially relies on the Software or a modified version
+of it.
+
+"Net Product Revenue" means gross amounts actually received from the
+Commercial Product, less only transaction taxes collected and remitted,
+actual refunds and chargebacks, and discounts actually granted at sale.
+Operating expenses, salaries, hosting, marketing, payment fees, and
+overhead are not deductible unless agreed in writing.
+
+"Internal Business Use" means use by an organization solely for its own
+internal business operations, without selling, sublicensing, distributing,
+or providing the Software or a modified version to third parties as part
+of a product or service.
+
+"Third-Party Components" means software, libraries, assets, or materials
+not owned by the ArcaneCode rights holder.
+
+2. FREE NON-COMMERCIAL USE
+
+Subject to this license, You are granted a worldwide, non-exclusive,
+non-transferable, royalty-free license to access, download, run, study,
+modify, reproduce, and redistribute the Software solely for Non-Commercial
+Use.
+
+Non-commercial redistribution must include this license and applicable
+copyright notices. Modified versions must identify their modifications
+and must not imply endorsement by the ArcaneCode Project.
+
+3. COMMERCIAL PRODUCTS — 3% ROYALTY
+
+3.1 Commercial use of the Software, including a modified version, in a
+Commercial Product requires a separate written commercial license.
+
+3.2 Unless a signed agreement expressly provides otherwise, the standard
+royalty is three percent (3%) of Net Product Revenue of the Commercial
+Product that incorporates, distributes, integrates, or materially relies
+on the Software or a modified version.
+
+3.3 The 3% royalty applies whether the licensee uses the original source
+code or has modified, adapted, extended, or integrated it. Modifying the
+source code does not by itself remove the obligation to obtain a commercial
+license or pay the applicable royalty.
+
+3.4 The royalty is calculated on the Net Product Revenue of the relevant
+Commercial Product, not automatically on the licensee's entire company
+revenue. Where a product contains multiple independent products or revenue
+streams, the commercial agreement must define the licensed product and
+a reasonable revenue allocation method.
+
+3.5 Unless otherwise agreed in writing, royalties are reported quarterly
+and paid within thirty (30) days after each calendar quarter.
+
+3.6 A commercial license must be signed before commercial deployment.
+This license alone does not grant commercial rights.
+
+4. INTERNAL BUSINESS USE — ANNUAL LICENSE
+
+4.1 Internal Business Use by a company or other organization requires
+either:
+(a) an annual internal-use license priced at US$120 per organization per
+    year; or
+(b) a separately negotiated written agreement.
+
+4.2 The US$120 annual fee is assumed to cover one legal organization and
+its internal use by its personnel. Affiliates, subsidiaries, contractors,
+redistribution, external customer services, and commercial products are
+not included unless the written license expressly says so.
+
+4.3 Internal Business Use licensed under this section is not subject to
+the 3% product royalty solely because the organization uses the Software
+internally. If the organization incorporates the Software into a
+Commercial Product, Section 3 applies to that product and the appropriate
+commercial license is required.
+
+4.4 The annual license period, renewal, payment method, taxes, and
+authorized scope must be confirmed in the written license or order
+confirmation before use.
+
+5. COMMUNITY CONTRIBUTIONS
+
+5.1 Contributions may be submitted through issues and pull requests under
+the project's contribution process.
+
+5.2 A contribution is not automatically accepted. The maintainers may
+review, modify, reject, or request changes to any submission.
+
+5.3 Before a contribution is accepted, the contributor must confirm that
+they have the right to submit it and must complete any required
+Contributor License Agreement (CLA) or equivalent written authorization.
+
+5.4 The contributor retains ownership of their contribution unless a
+separate written assignment states otherwise. The contributor grants the
+project rights only to the extent stated in the applicable CLA.
+
+5.5 A contributor's submission does not, by itself, grant the contributor
+or any recipient a commercial license to the complete ArcaneCode project.
+
+6. THIRD-PARTY COMPONENTS
+
+Third-Party Components remain subject to their own licenses. This license
+does not override those terms. Required third-party notices must be
+preserved.
+
+7. OWNERSHIP AND USER CONTENT
+
+The Software is licensed, not sold. The relevant rights holders retain
+ownership of their respective contributions and all rights not expressly
+granted.
+
+You retain ownership of independent projects, source code, diagrams, and
+other content that You create using the Software. This license does not
+give the ArcaneCode rights holder ownership of Your projects or generated
+content.
+
+8. TERMINATION
+
+Rights under this license terminate upon material breach. Where a breach
+can reasonably be cured, the rights holder will provide written notice
+and thirty (30) days to cure, except where immediate action is reasonably
+necessary to prevent ongoing infringement or unlawful use.
+
+9. DISCLAIMER
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTIES OF ANY KIND, TO THE
+MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW. NOTHING IN THIS LICENSE
+EXCLUDES OR LIMITS LIABILITY THAT CANNOT LAWFULLY BE EXCLUDED OR LIMITED.
+
+10. GOVERNING LAW
+
+The governing law and competent forum for any commercial relationship
+must be specified in the applicable signed commercial agreement, subject
+to mandatory applicable law.
+
+11. CONTACT
+
+Project: ArcaneCode
+Commercial licensing: luan.devindie@gmail.com
+Repository: [REPOSITORY URL]
+
+END OF LICENSE

@@ -34,6 +34,8 @@ ArcaneCode is not intended to replace traditional code editors or debugging tool
 ## 🖼️ Screenshots
 
 ![Tela inicial do jogo](circulo-magico-0.8.1-fonte/prints/1.png)
+![Tela inicial do jogo](circulo-magico-0.8.1-fonte/prints/2.png)
+![Tela inicial do jogo](circulo-magico-0.8.1-fonte/prints/3.png)
 
 
 ### Code transformed into geometry
@@ -247,9 +249,9 @@ O ArcaneCode não pretende substituir editores de código tradicionais ou ferram
 
 ### Código transformado em geometria
 
-_Exemplo de código C# representado por estruturas geométricas interconectadas._
-
-Novas capturas de tela e experimentações visuais serão adicionadas conforme o desenvolvimento avançar.
+![Tela inicial do jogo](circulo-magico-0.8.1-fonte/prints/1.png)
+![Tela inicial do jogo](circulo-magico-0.8.1-fonte/prints/2.png)
+![Tela inicial do jogo](circulo-magico-0.8.1-fonte/prints/3.png)
 
 ## 🎯 Objetivos do projeto
 

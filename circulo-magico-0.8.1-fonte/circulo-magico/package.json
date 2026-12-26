@@ -1,0 +1,62 @@
+{
+  "name": "circulo-magico",
+  "displayName": "Círculo Mágico",
+  "version": "0.8.1",
+  "publisher": "lrerwarl2",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "main": "./extension.js",
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "circulo.magico",
+        "displayName": "Círculo Mágico",
+        "selector": [
+          {
+            "filenamePattern": "*.cs"
+          }
+        ],
+        "priority": "option"
+      }
+    ],
+    "commands": [
+      {
+        "command": "circulo.abrir",
+        "title": "Ver como Círculo Mágico",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "circulo.codigo",
+        "title": "Voltar ao código",
+        "icon": "$(code)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "circulo.abrir",
+          "when": "resourceExtname == .cs && activeCustomEditorId != circulo.magico",
+          "group": "navigation"
+        },
+        {
+          "command": "circulo.codigo",
+          "when": "activeCustomEditorId == circulo.magico",
+          "group": "navigation"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "circulo.abrir",
+        "key": "ctrl+alt+m",
+        "when": "resourceExtname == .cs && activeCustomEditorId != circulo.magico"
+      },
+      {
+        "command": "circulo.codigo",
+        "key": "ctrl+alt+m",
+        "when": "activeCustomEditorId == circulo.magico"
+      }
+    ]
+  }
+}

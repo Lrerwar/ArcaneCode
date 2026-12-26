@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family:'Futhark'; src:url('__FONTE__'); }
+  .runa { font-family:'Futhark', var(--vscode-editor-font-family), monospace; }
+  #dica { position:fixed; display:none; pointer-events:none; z-index:10; padding:3px 8px; font-size:13px;
+    background:var(--vscode-editorHoverWidget-background); color:var(--vscode-editorHoverWidget-foreground);
+    border:1px solid var(--vscode-editorHoverWidget-border); font-family:var(--vscode-editor-font-family); }
+  body { margin:0; padding:16px; background:var(--vscode-editor-background); color:var(--vscode-editor-foreground); font-family:var(--vscode-editor-font-family); }
+  svg { display:block; width:100%; max-width:760px; margin:0 auto 24px; }
+  circle { fill:none; stroke:currentColor; stroke-width:1.5; }
+  svg { color:var(--vscode-textLink-foreground); }
+  text { fill:var(--vscode-editor-foreground); text-anchor:middle; }
+  .clicavel { cursor:pointer; }
+  .clicavel circle { fill:var(--vscode-editor-background); }
+  .clicavel:hover circle, .clicavel:focus circle { stroke-width:4; }
+  .gira { transform-origin:0 0; animation:girar 90s linear infinite; }
+  @keyframes girar { to { transform:rotate(360deg); } }
+  @media (prefers-reduced-motion:reduce) { .gira { animation:none; } }
+  pre { margin:0; font-size:12px; line-height:1.4; overflow:hidden; height:100%; }
+  dialog { width:80%; background:var(--vscode-editor-background); color:inherit; border:1px solid var(--vscode-textLink-foreground); }
+  textarea { width:100%; height:55vh; box-sizing:border-box; background:var(--vscode-input-background); color:var(--vscode-input-foreground); font:inherit; }
+  .forma * { fill:none; stroke:currentColor; stroke-width:1.6; opacity:.7; }
+  .foco .forma { opacity:.4; }
+  .lig line { stroke:currentColor; stroke-width:2; }
+  .lig path { fill:currentColor; }
+  .chama { color:#4cd17a; }
+  .no { cursor:pointer; }
+  .heranca { stroke:currentColor; stroke-width:2; }
+  circle.externa { stroke-dasharray:8 6; }
+  .xis circle { fill:transparent; stroke:none; }
+  .xis path { stroke:currentColor; stroke-width:5; stroke-linecap:round; fill:none; }
+  .fonte { font-family:var(--vscode-editor-font-family), monospace; font-size:10px; text-anchor:start; white-space:pre; }
+  #ctl { max-width:760px; margin:0 auto 12px; display:flex; gap:16px; flex-wrap:wrap; font-size:12px; }
+  #ctl input { width:60px; background:var(--vscode-input-background); color:var(--vscode-input-foreground); border:1px solid var(--vscode-input-border,transparent); }
+  .no, .lig { transition:opacity .2s; }
+  .foco .no:not(.on), .foco .lig:not(.on) { opacity:.15; }
+</style>
+<style>
+  body { --pub:var(--vscode-textLink-foreground,#6ca8ff); --priv:#b48cff; --her:#4fd6c0; --alt:#ff9f43; --pal:#c586c0; --txt:#ce9178; --com:#6a9955; --num:#b5cea8; --tip:#4ec9b0; --fun:#dcdcaa; }
+  body.vscode-light { --priv:#7a3fd1; --her:#00796b; --alt:#c25e00; --pal:#0000c0; --txt:#a31515; --com:#008000; --num:#098658; --tip:#267f99; --fun:#795e26; }
+  /* 6. hierarquia de traços, com a mesma espessura em qualquer zoom */
+  svg circle, svg line, svg polyline, svg path { vector-effect:non-scaling-stroke; }
+  svg circle { stroke-width:1.6; }
+  svg .classe { stroke-width:3; }
+  .forma * { stroke-width:1; opacity:.55; }
+  .lib-lig, .sep { stroke:currentColor; stroke-width:1; opacity:.6; }
+  .clicavel:hover circle, .clicavel:focus circle { stroke-width:3; }
+  .sat circle { stroke-width:1.3; }
+  .sep { fill:currentColor; stroke:none; }
+  /* 5. fundo discreto e lento */
+  .fundo { opacity:.35; transform-origin:400px 400px; animation:girar 600s linear infinite; }
+  @media (prefers-reduced-motion:reduce) { .fundo { animation:none; } }
+  /* 7. brilho no foco */
+  .no, .lig { transition:opacity .2s, filter .2s; }
+  .foco .no.on { filter:drop-shadow(0 0 5px currentColor); }
+  /* 8. cores por papel */
+  .pub { color:var(--pub); } .priv { color:var(--priv); }
+  .her, .heranca { color:var(--her); }
+  /* 4. detalhe conforme o zoom */
+  .mini .anel, .mini .fonte { display:none; }
+  .mini .letra { translate:var(--dx,0px) 0; }
+  .micro .letra { display:none; }
+  /* 9. controles e legenda */
+  #ctl { justify-content:flex-end; gap:8px; }
+  #ctl label { display:flex; align-items:center; gap:6px; padding:5px 11px; border:1px solid var(--vscode-panel-border,#8884); border-radius:999px; cursor:pointer; user-select:none; opacity:.7; }
+  #ctl label:has(input:checked) { opacity:1; border-color:var(--pub); background:color-mix(in srgb, var(--pub) 18%, transparent); }
+  #ctl label:has(input:focus-visible) { outline:2px solid var(--pub); }
+  #ctl input { position:absolute; opacity:0; width:1px; height:1px; }
+  #ctl svg { width:14px; height:14px; margin:0; fill:none; stroke:currentColor; stroke-width:1.5; color:inherit; }
+  #legenda { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 18px; max-width:760px; margin:0 auto; font-size:12px; opacity:.85; }
+  #legenda span { display:flex; align-items:center; gap:6px; }
+  #legenda i { width:11px; height:11px; border-radius:50%; border:2px solid; }
+  #legenda small { width:100%; text-align:center; opacity:.7; }
+  /* 1. painel de leitura */
+  #painel { position:fixed; box-sizing:border-box; z-index:5; left:0; right:0; bottom:0; max-height:42vh; display:none; flex-direction:column;
+    background:var(--vscode-sideBar-background,var(--vscode-editor-background)); border-top:1px solid var(--vscode-panel-border,#8884); }
+  #painel.aberto { display:flex; }
+  #painel header { display:flex; align-items:center; gap:8px; padding:8px 12px; }
+  #painel strong { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #painel button { background:var(--vscode-button-secondaryBackground,#8883); color:var(--vscode-button-secondaryForeground,inherit); border:0; border-radius:4px; padding:3px 10px; cursor:pointer; }
+  #painel pre { flex:1; overflow:auto; height:auto; padding:0 12px 12px; font-family:var(--vscode-editor-font-family),monospace; font-size:var(--vscode-editor-font-size,13px); line-height:1.5; tab-size:4; }
+  .t-pal { color:var(--pal); } .t-txt { color:var(--txt); } .t-com { color:var(--com); } .t-num { color:var(--num); } .t-tip { color:var(--tip); } .t-fun { color:var(--fun); }
+  @media (min-width:900px) {
+    body { padding-right:calc(var(--painel, min(34vw,420px)) + 16px); }
+    #painel { display:flex; left:auto; top:0; width:var(--painel, min(34vw,420px)); height:auto; max-height:none; border-top:0; border-left:1px solid var(--vscode-panel-border,#8884); }
+    #painel:not(.aberto) #ocultar { display:none; }
+    #alca { top:0; bottom:0; right:auto; width:7px; height:auto; cursor:col-resize; }
+  }
+  #painel textarea { flex:1; min-height:30vh; margin:0 12px 12px; width:auto; height:auto; resize:none; font-family:var(--vscode-editor-font-family),monospace; font-size:var(--vscode-editor-font-size,13px); tab-size:4; border:1px solid var(--pub); }
+  #painel [hidden] { display:none; }
+  #painel form { padding:0 12px 12px; overflow:auto; }
+  #painel form label { display:block; margin-bottom:8px; }
+  #painel form input { display:block; box-sizing:border-box; width:100%; margin-top:4px; padding:4px 6px; font:inherit; background:var(--vscode-input-background); color:var(--vscode-input-foreground); border:1px solid var(--vscode-input-border,#8886); }
+  .grupo circle, .grupo path { stroke-width:1.2; opacity:.7; }
+  .grupo circle { stroke-dasharray:2 4; }
+  .grupo path { fill:none; stroke:currentColor; stroke-width:2.5; stroke-linecap:round; }
+  .grupo text { cursor:pointer; }
+  .grupo.alvo circle, .grupo.alvo path { stroke-width:3; opacity:1; stroke-dasharray:none; }
+  [data-membro] { cursor:grab; touch-action:none; }
+  .fantasma { pointer-events:none; opacity:.8; }
+  #painel { height:var(--painel-alt, auto); max-height:80vh; }
+  #alca { position:absolute; left:0; top:0; right:0; height:7px; cursor:row-resize; touch-action:none; z-index:1; }
+  #alca:hover, #alca:focus-visible { background:var(--pub); opacity:.6; outline:none; }
+  .grupo.vars circle { stroke-dasharray:none; opacity:.45; }
+  @media (min-width:900px) { #painel { height:auto; max-height:none; } #alca { right:auto; height:auto; } }
+  /* edição: o texto digitado fica transparente sobre uma cópia colorida, com o fundo do editor */
+  #editor { position:relative; flex:1; min-height:30vh; margin:0 12px 12px; border:1px solid var(--pub); border-radius:3px; background:var(--vscode-editor-background); }
+  #painel #editor pre, #painel #editor textarea { position:absolute; inset:0; box-sizing:border-box; width:100%; height:100%; min-height:0; margin:0; padding:8px; border:0; border-radius:0;
+    font-family:var(--vscode-editor-font-family),monospace; font-size:var(--vscode-editor-font-size,13px); font-weight:normal; line-height:1.5; letter-spacing:normal; font-variant-ligatures:none; tab-size:4; white-space:pre; }
+  #painel #editor pre { overflow:hidden; pointer-events:none; color:var(--vscode-editor-foreground); }
+  #painel #editor textarea { overflow:auto; resize:none; outline:none; background:transparent; color:transparent; caret-color:var(--vscode-editor-foreground); }
+  #editor textarea::selection { color:transparent; background:var(--vscode-editor-selectionBackground, rgba(90,140,255,.35)); }
+  #lado { display:flex; align-items:center; gap:6px; padding:5px 11px; font:inherit; color:inherit; background:transparent; border:1px solid var(--vscode-panel-border,#8884); border-radius:999px; cursor:pointer; }
+  body.com-lado #lado { display:none; }
+  /* com o editor ao lado, a aba lateral só aparece para os grupos */
+  body.com-lado #painel:not(.aberto) { display:none; }
+  body.com-lado:not(:has(#painel.aberto)) { padding-right:16px; }
+</style>
+</head>
+<body>
+<div id="ctl">
+  <button id="lado" title="Abre o editor normal do VS Code ao lado, com todos os atalhos"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v10H2zM8 3v10"/></svg><span>Código ao lado</span></button>
+  <label><input id="manual" type="checkbox"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z"/></svg>Grupos manuais</label>
+  <label><input id="contorno" type="checkbox"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2L14 13H2Z"/></svg>Linhas</label>
+  <label><input id="heranca" type="checkbox"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3a4 4 0 1 0 0 8a4 4 0 1 0 0-8M9 7h2M13 5a2 2 0 1 0 0 4a2 2 0 1 0 0-4"/></svg>Herança</label>
+  <label><input id="codigo" type="checkbox"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 4L1 8l4 4M11 4l4 4-4 4"/></svg>Ler código</label>
+</div>
+<main></main>
+<div id="legenda">
+  <span><i style="color:var(--pub)"></i>pública, protegida ou interna</span>
+  <span><i style="color:var(--priv)"></i>privada</span>
+  <span><i style="color:var(--her)"></i>herança</span>
+  <small>Zoom: roda do mouse ou + / −. Tecla 0 volta ao início. Arraste para mover. Passe o mouse para ver o nome e clique para ver o código. Clique no fundo da classe para vê-la inteira.</small>
+  <small id="ajuda" hidden>Arraste uma função para dentro de um grupo, ou para um espaço vazio para criar outro. Arraste uma variável sobre outra para criar um grupo de variáveis. Clique num grupo para renomear.</small>
+</div>
+<aside id="painel" aria-label="Leitura do código">
+  <div id="alca" role="separator" tabindex="0" aria-label="Redimensionar a aba"></div>
+  <header><strong></strong><button id="script">Script inteiro</button><button id="editar" hidden>Editar</button><button id="aplicar" hidden>Aplicar</button><button id="cancelar" hidden>Cancelar</button><button id="ocultar" aria-label="Fechar">✕</button></header>
+  <pre></pre>
+  <div id="editor" hidden><pre aria-hidden="true"></pre><textarea spellcheck="false" wrap="off" aria-label="Editar código"></textarea></div>
+  <form id="grupo" hidden>
+    <label>Nome do grupo <input id="nome-grupo" autocomplete="off"></label>
+    <button>Renomear</button> <button type="button" id="desfazer">Desfazer grupo</button>
+    <ul></ul>
+  </form>
+</aside>
+<div id="dica"></div>
+<script>
+const vscode = acquireVsCodeApi();
+const main = document.querySelector('main');
+let dados;
+const cfg = Object.assign({ contorno:true, heranca:false, codigo:false }, vscode.getState() || {});
+for (const nome of ['manual', 'contorno', 'heranca', 'codigo']) {
+  const campo = document.getElementById(nome);
+  campo.checked = cfg[nome];
+  campo.onchange = () => { cfg[nome] = campo.checked; vscode.setState(cfg); if (dados) desenhar(); };
+}
+// as medidas do texto dependem das fontes: redesenha quando terminarem de carregar
+document.fonts.load('16px Futhark').then(() => { if (dados && cfg.codigo) desenhar(); });
+
+const ESP_B = .21;
+const espPonto = th => { const r = .8 + ESP_B * th; return { x:r * Math.cos(th - Math.PI / 2), y:r * Math.sin(th - Math.PI / 2) }; };
+function espiral(k) {
+  const ths = []; let th = 0;
+  for (let j = 0; j < k; j++) { ths.push(th); th += 1 / Math.hypot(.8 + ESP_B * th, ESP_B); }
+  const fim = ths[k - 1];
+  return { pts:ths.map(espPonto), curva:Array.from({ length:81 }, (_, q) => espPonto(fim * q / 80)) };
+}
+// figura para n funções: posições em raio 1 e linhas entre elas (índices)
+function figura(n) {
+  const D = Math.PI / 180, topo = -90 * D;
+  const poly = (k, a0) => Array.from({ length:k }, (_, j) => ({ x:Math.cos(a0 + j * 2 * Math.PI / k), y:Math.sin(a0 + j * 2 * Math.PI / k) }));
+  const pulo = (k, p) => Array.from({ length:k }, (_, i) => [i, (i + p) % k]);
+  if (n === 1) return { pts:[{ x:0, y:0 }], linhas:[] };
+  if (n === 2) return { pts:[{ x:-1, y:0 }, { x:1, y:0 }], linhas:[[0, 1]] };
+  if (n === 3) return { pts:poly(3, topo), linhas:pulo(3, 1) };
+  if (n === 4) return { pts:poly(4, topo), linhas:[[0, 2], [1, 3]] };                 // cruz
+  if (n === 5) return { pts:poly(5, topo), linhas:pulo(5, 2) };                       // pentagrama
+  if (n === 6) return { pts:poly(6, topo), linhas:pulo(6, 2) };                       // estrela de Davi
+  if (n === 7) return { pts:[...poly(6, topo), { x:0, y:0 }],                         // cubo 3D
+    linhas:[...pulo(6, 1), [6, 1], [6, 3], [6, 5]] };
+  if (n === 8) return { pts:poly(8, 0), linhas:pulo(8, 2) };                          // dois quadrados (0° e 45°)
+  const e = espiral(n), R = Math.max(...e.pts.map(p => Math.hypot(p.x, p.y)));
+  return { pts:e.pts.map(p => ({ x:p.x / R, y:p.y / R })), linhas:[], curva:e.curva.map(p => ({ x:p.x / R, y:p.y / R })) };
+}
+
+// Decompõe a quantidade de funções em parcelas de 1 a 9 (um símbolo por parcela).
+// Sempre dá o mesmo resultado para o mesmo número. Parcelas distintas até 45;
+// acima disso só há 9 símbolos, então cada um se repete o mínimo possível.
+function decompor(numero) {
+  if (numero <= 0) return [];
+  if (numero <= 9) return [numero];
+  let semente = numero;
+  const sortear = max => {                                      // gerador determinístico (mulberry32)
+    let t = semente = (semente + 0x6D2B79F5) | 0;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return Math.floor((t ^ (t >>> 14)) >>> 0) % max;
+  };
+  const soma = lista => lista.reduce((a, b) => a + b, 0);
+  // dá para somar exatamente "alvo" com n itens da lista?
+  const fecha = (lista, n, alvo) => {
+    const somas = Array.from({ length:n + 1 }, () => new Set());
+    somas[0].add(0);
+    for (const v of lista) for (let i = n; i > 0; i--) for (const t of somas[i - 1]) somas[i].add(t + v);
+    return somas[n].has(alvo);
+  };
+  for (let rep = 1; ; rep++) {                                  // vezes que um símbolo pode aparecer
+    const todos = Array.from({ length:9 * rep }, (_, i) => 1 + Math.floor(i / rep));
+    for (let qtd = Math.ceil(numero / 9); qtd <= todos.length; qtd++) {
+      if (soma(todos.slice(0, qtd)) > numero || soma(todos.slice(-qtd)) < numero) continue;
+      const valores = [], livres = [...todos];
+      let falta = numero;
+      for (let n = qtd; n > 0; n--) {
+        // só aceita valores que ainda permitem fechar a soma exata com o que sobra
+        const opcoes = [...new Set(livres)].filter(v => {
+          const r = [...livres]; r.splice(r.indexOf(v), 1);
+          return fecha(r, n - 1, falta - v);
+        });
+        const v = numero === 20 ? [4, 7, 9][3 - n] : opcoes[sortear(opcoes.length)];
+        valores.push(v); livres.splice(livres.indexOf(v), 1); falta -= v;
+      }
+      for (let i = valores.length - 1; i > 0; i--) {            // embaralha
+        const j = sortear(i + 1);
+        [valores[i], valores[j]] = [valores[j], valores[i]];
+      }
+      return valores;
+    }
+  }
+}
+
+// centros e raio de q grupos distribuídos simetricamente dentro de um círculo de raio R
+function distribuir(q, R, cx, cy) {
+  if (q === 1) return { r:R, centros:[{ x:cx, y:cy, ang:0 }] };
+  const anel = k => { const s = Math.sin(Math.PI / k); return R * s / (1 + s); };
+  const noMeio = q > 6 && Math.min(anel(q - 1), R / 3) > anel(q); // com muitos grupos, um vai ao centro
+  const k = noMeio ? q - 1 : q, r = noMeio ? Math.min(anel(k), R / 3) : anel(k);
+  const centros = Array.from({ length:k }, (_, i) => {
+    const ang = i * 2 * Math.PI / k;
+    return { x:cx + (R - r) * Math.sin(ang), y:cy - (R - r) * Math.cos(ang), ang };
+  });
+  if (noMeio) centros.push({ x:cx, y:cy, ang:0 });
+  return { r:r * .96, centros };                                  // folga entre vizinhos
+}
+
+const menorDistancia = pts => Math.min(...pts.flatMap((p, i) => pts.slice(i + 1).map(q => Math.hypot(p.x - q.x, p.y - q.y))));
+
+const ADV = {"A":0.722,"B":0.611,"C":0.722,"D":0.722,"E":0.722,"F":0.722,"G":0.722,"H":0.5,"I":0.278,"J":0.278,"K":0.722,"L":0.5,"M":0.722,"N":0.722,"O":0.722,"P":0.611,"Q":0.722,"R":0.666,"S":0.5,"T":0.722,"U":0.722,"V":0.722,"W":0.722,"X":1.167,"Y":0.722,"Z":0.722}; // largura de cada runa (em) na fonte
+// escreve o nome em runas em volta de um anel e gira devagar; cada letra ocupa a sua largura real
+function anelDeTexto(pai, nome, R, larg, dur, reverso, maximo) {
+  const letras = [...(nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z]/g, '') || 'X')];
+  const trilha = .12, vazio = 1.3;                                   // espaço entre letras e entre repetições (em)
+  const emUnidade = letras.reduce((t, ch) => t + ADV[ch] + trilha, 0) + vazio;
+  let fs = larg * .8;                                                 // as runas têm ~1,1 em de altura
+  const volta = 2 * Math.PI * R;
+  const cont = Math.max(1, Math.floor(volta / (emUnidade * fs)));
+  if (cont === 1) fs = Math.min(fs, volta / emUnidade);               // nome longo: encolhe para caber
+  const esc = volta / (cont * emUnidade * fs);                        // reparte a sobra igualmente
+  if (maximo) {
+    const palavra = emUnidade - vazio - trilha;
+    const f = Math.min(larg * .8, volta * .92 / palavra), n = palavra * f < volta / maximo * .8 ? maximo : 1;
+    const roda = el('g', { class:'gira', style:`animation-duration:${dur}s;animation-direction:${reverso ? 'reverse' : 'normal'}` }, pai);
+    const grau = v => v / R * 180 / Math.PI;
+    for (let k = 0; k < n; k++) {
+      let pos = k * volta / n - palavra * f / 2;
+      for (const ch of letras) {
+        el('text', { class:'runa', transform:`rotate(${grau(pos + ADV[ch] * f / 2)}) translate(0 ${-R})`, 'font-size':f, 'dominant-baseline':'central' }, roda, ch);
+        pos += (ADV[ch] + trilha) * f;
+      }
+      const sobra = volta / n - palavra * f;                      // arco livre até a próxima repetição
+      if (sobra > larg * 2) for (const q of [.3, .5, .7])
+        el('circle', { class:'sep', r:larg * (q === .5 ? .13 : .07), transform:`rotate(${grau(k * volta / n + palavra * f / 2 + sobra * q)}) translate(0 ${-R})` }, roda);
+    }
+    return;
+  }
+  const gira = el('g', { class:'gira', style:`animation-duration:${dur}s;animation-direction:${reverso ? 'reverse' : 'normal'}` }, pai);
+  let pos = 0;
+  for (let k = 0; k < cont; k++) {
+    for (const ch of letras) {
+      const meio = pos + ADV[ch] * fs * esc / 2;
+      el('text', { class:'runa', transform:`rotate(${meio / R * 180 / Math.PI}) translate(0 ${-R})`, 'font-size':fs, 'dominant-baseline':'central' }, gira, ch);
+      pos += (ADV[ch] + trilha) * fs * esc;
+    }
+    pos += vazio * fs * esc;
+  }
+}
+
+const dica = document.getElementById('dica');
+const mostrarDica = (nome, ev) => {
+  dica.textContent = nome; dica.style.display = 'block';
+  const direita = ev.clientX + 32;
+  dica.style.left = Math.max(4, direita + dica.offsetWidth < innerWidth - 4 ? direita : ev.clientX - dica.offsetWidth - 16) + 'px';
+  dica.style.top = (ev.clientY + 18) + 'px';
+};
+const esconderDica = () => { dica.style.display = 'none'; };
+// inicial em maiúscula, sem acento (a fonte só tem A–Z)
+const inicial = nome => {
+  const t = nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/^[^A-Za-z]+/, '');
+  return (t[0] || nome[0] || '?').toUpperCase();
+};
+const vistas = new Map(); // zoom de cada classe, mantido ao editar
+let svgAtivo = null;
+
+function el(tag, attrs, pai, texto) {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (texto !== undefined) e.textContent = texto;
+  pai.appendChild(e);
+  return e;
+}
+// letra rúnica; com "Ler código", o texto completo vai ao lado, reduzido ao tamanho da letra
+function runa(g, item, fs, raio) {
+  const letra = el('text', { class:'runa letra', 'font-size':fs, 'dominant-baseline':'central' }, g, inicial(item.nome));
+  if (!cfg.codigo) return;
+  fs = Math.min(fs, raio * .9);                                 // as duas partes precisam caber no círculo
+  letra.setAttribute('font-size', fs);
+  const linhas = semRecuo(textoDe(item));
+  const bloco = el('text', { class:'fonte' }, g);
+  linhas.forEach((l, i) => el('tspan', { x:0, y:i * 13 }, bloco, l || ' '));
+  const caixa = bloco.getBBox(), k = Math.min(fs / caixa.width, fs / caixa.height);
+  const larg = letra.getBBox().width, vao = fs * .12, x = -(larg + vao + caixa.width * k) / 2;
+  letra.setAttribute('x', x + larg / 2);
+  letra.style.setProperty('--dx', `${-(x + larg / 2)}px`);
+  bloco.setAttribute('transform', `translate(${x + larg + vao} 0) scale(${k}) translate(${-caixa.x} ${-(caixa.y + caixa.height / 2)})`);
+}
+const textoDe = item => item.texto ?? dados.code.slice(item.inicio, item.fim);
+function semRecuo(texto) {
+  const linhas = texto.replace(/\r/g, '').replace(/\t/g, '    ').split('\n');
+  const recuo = Math.min(...linhas.slice(1).filter(l => l.trim()).map(l => l.length - l.trimStart().length));
+  return linhas.map((l, i) => i && isFinite(recuo) ? l.slice(recuo) : l);
+}
+const PALAVRAS = 'abstract|as|async|await|base|bool|break|byte|case|catch|char|class|const|continue|decimal|default|do|double|else|enum|event|false|finally|float|for|foreach|get|if|in|int|interface|internal|is|lock|long|namespace|new|null|object|out|override|params|private|protected|public|readonly|ref|return|sealed|set|short|static|string|struct|switch|this|throw|true|try|typeof|uint|using|var|virtual|void|while|yield';
+const TOKENS = new RegExp(`(\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/)|([$@]*"(?:\\\\.|[^"\\\\])*"|'(?:\\\\.|[^'\\\\])+')|\\b(${PALAVRAS})\\b|\\b(\\d[\\w.]*)|([A-Za-z_]\\w*)(?=\\s*\\()|\\b([A-Z]\\w*)`, 'g');
+function colorir(pre, codigo) {
+  pre.replaceChildren();
+  let fim = 0;
+  for (const m of codigo.matchAll(TOKENS)) {
+    pre.append(codigo.slice(fim, m.index));
+    const span = document.createElement('span');
+    span.className = 't-' + ['com', 'txt', 'pal', 'num', 'fun', 'tip'][m.slice(1).findIndex(x => x !== undefined)];
+    span.textContent = m[0];
+    pre.append(span);
+    fim = m.index + m[0].length;
+  }
+  pre.append(codigo.slice(fim));
+}
+const painel = document.getElementById('painel');
+const campoEdicao = painel.querySelector('textarea'), form = document.getElementById('grupo');
+const editor = document.getElementById('editor'), realce = editor.querySelector('pre');
+const acompanhar = () => { realce.scrollTop = campoEdicao.scrollTop; realce.scrollLeft = campoEdicao.scrollLeft; };
+function realcar() {
+  colorir(realce, campoEdicao.value);
+  realce.append('\n\n');                                 // sobra para a rolagem chegar até o fim
+  acompanhar();
+}
+campoEdicao.oninput = realcar;
+campoEdicao.onscroll = acompanhar;
+const botoes = ['editar', 'aplicar', 'cancelar'].map(id => document.getElementById(id));
+const AVISO = 'Clique numa função ou variável para ler o código.';
+const chaves = new Map();            // chave -> como mostrar de novo depois de redesenhar
+let fixado = null, edicao = null;
+function parte(qual, titulo) {
+  painel.querySelector('strong').textContent = titulo;
+  painel.querySelector('pre').hidden = qual !== 'pre';
+  editor.hidden = qual !== 'edicao';
+  form.hidden = qual !== 'grupo';
+  botoes.forEach(b => b.hidden = true);
+}
+function ler(item) {
+  if (comLado) return;                                   // o editor ao lado já mostra o código
+  painel.classList.add('aberto');
+  parte('pre', item.nome);
+  const pre = painel.querySelector('pre');
+  colorir(pre, semRecuo(textoDe(item)).join('\n'));
+  pre.scrollTop = 0;
+  pre.ondblclick = null;
+  if (item.somenteLeitura) return;
+  botoes[0].hidden = false;
+  botoes[0].onclick = pre.ondblclick = () => abrirEdicao(item);
+}
+function abrirEdicao(item) {
+  const original = textoDe(item);
+  edicao = { uri:item.uri, inicio:item.inicio, original };
+  painel.classList.add('aberto');
+  parte('edicao', item.nome);
+  campoEdicao.value = original;
+  edicao.mostrado = campoEdicao.value;                   // o campo troca CRLF por LF
+  botoes[1].hidden = botoes[2].hidden = false;
+  campoEdicao.focus();
+  campoEdicao.setSelectionRange(0, 0);
+  campoEdicao.scrollTop = campoEdicao.scrollLeft = 0;
+  realcar();
+}
+const fecharEdicao = () => { edicao = null; fixado && chaves.has(fixado) ? chaves.get(fixado)() : limparPainel(); };
+function aplicarEdicao(salvar) {
+  if (!edicao) return;
+  const { uri, inicio, original } = edicao;
+  vscode.postMessage({ type:'edit', uri, inicio, original, texto:campoEdicao.value, salvar });
+}
+campoEdicao.onkeydown = e => {
+  if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'Enter')) { e.preventDefault(); aplicarEdicao(e.key === 's'); }
+  else if (e.key === 'Escape') { e.preventDefault(); fecharEdicao(); }
+  else if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); campoEdicao.setRangeText('    ', campoEdicao.selectionStart, campoEdicao.selectionEnd, 'end'); realcar(); }
+};
+document.getElementById('script').onclick = () => {
+  if (!dados || (edicao && campoEdicao.value !== edicao.mostrado)) return;
+  edicao = null; fixado = null;
+  abrirEdicao({ nome:'Script inteiro', inicio:0, texto:dados.code });
+};
+function fixar(chave) {
+  if (edicao && campoEdicao.value !== edicao.mostrado) return;   // não perde o que está sendo digitado
+  edicao = null;
+  fixado = chave; chaves.get(chave)?.();
+}
+function limparPainel() {
+  fixado = edicao = null;
+  painel.classList.remove('aberto');
+  parte('pre', '');
+  painel.querySelector('pre').textContent = AVISO;
+}
+document.getElementById('ocultar').onclick = limparPainel;
+botoes[1].onclick = () => aplicarEdicao(false);
+botoes[2].onclick = fecharEdicao;
+// arrastar a borda muda o tamanho da aba (largura ao lado, altura embaixo)
+const alca = document.getElementById('alca');
+const largo = () => matchMedia('(min-width:900px)').matches;
+function dimensionar(px) {
+  const lado = largo(), max = lado ? innerWidth - 320 : innerHeight * .8;
+  px = Math.round(Math.min(max, Math.max(lado ? 240 : 120, px)));
+  cfg[lado ? 'largura' : 'altura'] = px;
+  document.documentElement.style.setProperty(lado ? '--painel' : '--painel-alt', px + 'px');
+  vscode.setState(cfg);
+  document.querySelectorAll('main svg').forEach(detalhar);
+}
+if (cfg.largura) document.documentElement.style.setProperty('--painel', cfg.largura + 'px');
+if (cfg.altura) document.documentElement.style.setProperty('--painel-alt', cfg.altura + 'px');
+alca.onpointerdown = e => { e.preventDefault(); alca.setPointerCapture(e.pointerId); };
+alca.onpointermove = e => { if (alca.hasPointerCapture(e.pointerId)) dimensionar(largo() ? innerWidth - e.clientX : innerHeight - e.clientY); };
+alca.onkeydown = e => {
+  const passo = { ArrowLeft:20, ArrowUp:20, ArrowRight:-20, ArrowDown:-20 }[e.key];
+  if (!passo) return;
+  e.preventDefault(); e.stopPropagation();
+  const r = painel.getBoundingClientRect();
+  dimensionar((largo() ? r.width : r.height) + passo);
+};
+limparPainel();
+
+// ---------- editor normal ao lado ----------
+let comLado = false;
+document.getElementById('lado').onclick = () => vscode.postMessage({ type:'abrirLado' });
+function ir(item, { topo = false } = {}) {
+  if (comLado) vscode.postMessage({ type:'ir', uri:item.uri, inicio:item.inicio, fim:item.fim, focar:true, topo });
+}
+const irClasse = c => ir({ uri:c.uri, inicio:c.declIni, fim:c.declIni }, { topo:true });
+
+// ---------- grupos manuais ----------
+const modoManual = () => cfg.manual ?? dados.classes.some(c => c.grupos.funcoes.length || c.grupos.variaveis.length);
+const tipoDe = m => m.tipo === 'variavel' ? 'variaveis' : 'funcoes';
+// grupos em uso: os gravados; o que sobrar vai para "Sem grupo"; sem nada gravado, parte da decomposição
+function gruposDe(c, tipo) {
+  const nomes = [...new Set(c.membros.filter(m => tipoDe(m) === tipo).map(m => m.nome))];
+  const livres = new Set(nomes), res = [];
+  for (const g of c.grupos?.[tipo] || []) {
+    const membros = g.membros.filter(n => livres.delete(n));
+    if (!membros.length) continue;
+    const igual = res.find(x => x.nome === g.nome);
+    if (igual) igual.membros.push(...membros); else res.push({ nome:g.nome, membros });
+  }
+  if (tipo === 'variaveis') return res;                  // variável sem grupo fica solta
+  if (!res.length) {
+    let i = 0;
+    return decompor(nomes.length).map((n, k) => ({ nome:`Grupo ${k + 1}`, membros:nomes.slice(i, i += n) }));
+  }
+  if (livres.size) res.push({ nome:'Sem grupo', membros:[...livres], auto:true });
+  return res;
+}
+const nomeNovo = (grupos, base = 'Grupo') => { let i = 1; while (grupos.some(g => g.nome === `${base} ${i}`)) i++; return `${base} ${i}`; };
+function gravar(c, tipo, grupos) {
+  vscode.postMessage({ type:'grupos', inicio:c.inicio, versao:dados.versao, tipo,
+    grupos:grupos.filter(g => !g.auto && g.membros.length).map(({ nome, membros }) => ({ nome, membros })) });
+}
+function verGrupo(c, tipo, nome) {
+  const grupos = gruposDe(c, tipo), g = grupos.find(x => x.nome === nome);
+  if (!g) return limparPainel();
+  painel.classList.add('aberto');
+  parte('grupo', `${g.nome} (${tipo === 'funcoes' ? 'funções' : 'variáveis'})`);
+  const campo = document.getElementById('nome-grupo');
+  campo.value = g.nome;
+  form.querySelector('ul').replaceChildren(...g.membros.map(n => Object.assign(document.createElement('li'), { textContent:n })));
+  form.onsubmit = e => {
+    e.preventDefault();
+    const novo = campo.value.replace(/"/g, '').trim();
+    if (!novo || novo === g.nome) return;
+    if (grupos.some(x => x !== g && x.nome === novo)) { campo.setCustomValidity('Já existe um grupo com esse nome.'); campo.reportValidity(); return; }
+    g.nome = novo; delete g.auto;
+    fixado = `${c.nome}|grupo|${tipo}|${novo}`;
+    gravar(c, tipo, grupos);
+  };
+  campo.oninput = () => campo.setCustomValidity('');
+  document.getElementById('desfazer').hidden = !!g.auto;
+  document.getElementById('desfazer').onclick = () => { limparPainel(); gravar(c, tipo, grupos.filter(x => x !== g)); };
+}
+// solta o membro "nome" no ponto p do desenho
+function soltar(svg, c, tipo, nome, p) {
+  const grupos = gruposDe(c, tipo), origem = grupos.find(g => g.membros.includes(nome));
+  const naClasse = Math.hypot(p.x - 400, p.y - 400) <= 300;
+  let destino = null, parceiro = null;
+  if (tipo === 'funcoes') {
+    const z = svg.zonas.grupos.find(z => z.tipo === 'funcoes' && Math.hypot(p.x - z.x, p.y - z.y) <= z.r);
+    if (z) destino = grupos.find(g => g.nome === z.nome);
+    else if (!naClasse || origem?.membros.length === 1) return;
+  } else {
+    // o alvo pode ser qualquer cópia de outra variável, ou o círculo de um grupo
+    const dist = z => Math.hypot(p.x - z.x, p.y - z.y);
+    const v = svg.zonas.variaveis.filter(z => dist(z) <= z.r + 4).sort((a, b) => dist(a) - dist(b))[0];
+    const z = svg.zonas.grupos.find(z => z.tipo === 'variaveis' && dist(z) <= z.r);
+    if (v?.nome === nome) return;
+    if (v) { destino = grupos.find(g => g.membros.includes(v.nome)); parceiro = destino ? null : v.nome; }
+    else if (z) destino = grupos.find(g => g.nome === z.nome);
+    else if (!naClasse || !origem) return;
+  }
+  if (destino && destino === origem) return;
+  grupos.forEach(g => { g.membros = g.membros.filter(n => n !== nome); });
+  if (destino) destino.membros.push(nome);              // em "Sem grupo" (auto) basta sair dos outros
+  else if (parceiro) grupos.push({ nome:nomeNovo(grupos, 'Variáveis'), membros:[parceiro, nome] });
+  else if (tipo === 'funcoes') grupos.push({ nome:nomeNovo(grupos), membros:[nome] });
+  gravar(c, tipo, grupos);
+}
+// 4. esconde o que ficaria pequeno demais para ler
+function detalhar(svg) {
+  const escala = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+  for (const g of svg.querySelectorAll('[data-r]')) {
+    const px = g.dataset.r * escala;
+    g.classList.toggle('mini', px < 24);
+    g.classList.toggle('micro', px < 6);
+  }
+}
+addEventListener('resize', () => document.querySelectorAll('main svg').forEach(detalhar));
+// 8. cor pelo modificador de acesso
+const papel = item => /^\s*(\[[^\]]*\]\s*)*(\w+\s+)*?(public|protected|internal)\b/.test(textoDe(item)) ? 'pub' : 'priv';
+function editavel(g, item, chave, mostrar = () => ler(item)) {
+  chaves.set(chave, mostrar);
+  g.setAttribute('class', 'clicavel');
+  g.setAttribute('tabindex', '0');
+  g.onclick = () => fixar(chave);
+  g.onkeydown = e => { if (e.key === 'Enter') g.dispatchEvent(new MouseEvent('click')); };
+}
+// a classe inteira, da declaração até a última chave
+const classeToda = c => ({ nome:c.nome, inicio:c.declIni, fim:c.declFim, uri:c.uri, texto:c.texto, somenteLeitura:c.somenteLeitura });
+// desenha funções e variáveis de uma classe dentro do círculo de raio "aro" com centro (cx, cy)
+function conteudo(svg, c, cx, cy, aro, comSoltas) {
+    // só as funções ficam dentro da classe, em figuras conforme a quantidade
+    const ehVar = i => c.membros[i].tipo === 'variavel';
+    const funcs = c.membros.map((m, i) => i).filter(i => !ehVar(i));
+    const usos = new Map(funcs.map(f => [f, []])), usadas = new Set();
+    c.ligacoes.forEach(l => {
+      if (usos.has(l.de) && ehVar(l.para)) { usos.get(l.de).push({ v:l.para, tipo:l.tipo }); usadas.add(l.para); }
+    });
+    const manual = modoManual(), editarGrupos = manual && dados.classes.includes(c);
+    // o anel mostra só as variáveis que nenhuma função usa; os grupos de variáveis ficam dentro da classe
+    const gv = manual ? gruposDe(c, 'variaveis') : [];
+    const agrupada = i => gv.some(g => g.membros.includes(c.membros[i].nome));
+    const soltas = c.membros.map((m, i) => i).filter(i => ehVar(i) && !usadas.has(i) && (comSoltas || agrupada(i)));
+    const sL = soltas.length ? Math.min(16, .9 * aro * Math.sin(Math.PI / Math.max(soltas.length, 3))) : 0;
+    const Rdisp = aro - 8 - sL;
+    // grupos de funções: decomposição automática ou os definidos pelo usuário
+    const gf = manual ? gruposDe(c, 'funcoes') : null;
+    const ordem = gf ? gf.flatMap(g => g.membros.flatMap(n => funcs.filter(f => c.membros[f].nome === n))) : funcs;
+    const nf = funcs.length;
+    const partes = gf ? gf.map(g => funcs.filter(f => g.membros.includes(c.membros[f].nome)).length) : decompor(nf);
+    const arrastavel = (g, m) => { if (editarGrupos) { g.dataset.membro = m.nome; g.dataset.tipo = tipoDe(m); } };
+    const elems = [];
+    const registrar = (g, e) => {
+      Object.assign(e, { g });
+      g.classList.add('no');
+      const item = c.membros[e.tipo === 'v' ? e.v : e.f], nome = item.nome;
+      g.onpointerenter = ev => { destacar(e); mostrarDica(nome, ev); };
+      g.addEventListener('click', () => ir(item));
+      g.onpointermove = ev => mostrarDica(nome, ev);
+      g.onpointerleave = () => { destacar(null); esconderDica(); };
+      elems.push(e);
+    };
+    function destacar(e) {
+      svg.classList.toggle('foco', !!e);
+      elems.forEach(x => x.g.classList.toggle('on', !!e && (x === e ||
+        (e.tipo === 'f' && x.f === e.f) ||
+        (e.tipo === 'v' && (x.v === e.v || (x.tipo === 'f' && usos.get(x.f).some(u => u.v === e.v)))))));
+    }
+
+    // variáveis sem função: sobre o círculo interno da classe, como as bibliotecas no externo
+    soltas.forEach((v, j) => {
+      const a = -Math.PI / 2 + 2 * Math.PI * j / soltas.length;
+      const m = c.membros[v], x = cx + aro * Math.cos(a), y = cy + aro * Math.sin(a);
+      const g = el('g', { transform:`translate(${x} ${y})` }, svg);
+      el('circle', { r:sL }, g);
+      runa(g, m, Math.max(9, sL * 1.15), sL);
+      editavel(g, m, `${c.nome}|item|${v}|${m.nome}`);
+      g.classList.add(papel(m));
+      g.dataset.r = sL;
+      arrastavel(g, m);
+      if (editarGrupos) svg.zonas.variaveis.push({ x, y, r:sL, nome:m.nome });
+      registrar(g, { tipo:'v', v, f:-1 });
+    });
+
+    if (nf || gv.length) {
+      const temSat = funcs.some(f => usos.get(f).length);
+      const k = temSat ? 1.3 : 1;
+      const tamanhos = [...partes, ...gv.map(g => g.membros.length)];
+      const dist = distribuir(tamanhos.length, Rdisp, cx, cy), centros = dist.centros;
+      const Rg = manual && tamanhos.length === 1 ? dist.r * .84 : dist.r;   // sobra espaço para criar outro grupo
+      const Rin = manual ? Rg - Math.min(18, Rg * .18) : Rg;             // embaixo vai o nome do grupo
+      const grupos = tamanhos.map((n, i) => {
+        const base = figura(n), { x, y, ang } = centros[i];
+        const girar = p => ({ x:p.x * Math.cos(ang) - p.y * Math.sin(ang), y:p.x * Math.sin(ang) + p.y * Math.cos(ang) });
+        const pts = base.pts.map(girar);                            // cada símbolo aponta para fora
+        let dmin = Infinity;
+        pts.forEach((p, j) => pts.slice(j + 1).forEach(q => { dmin = Math.min(dmin, Math.hypot(p.x - q.x, p.y - q.y)); }));
+        const a = .36 * dmin;
+        const rf = n === 1 ? Math.min(150, (tamanhos.length === 1 ? .62 : .5) * Rin) : Math.min(110, a * Rin / (1 + a * k));
+        return { n, x, y, pts, rf, linhas:base.linhas, curva:base.curva && base.curva.map(girar) };
+      });
+      const menor = lista => lista.length ? Math.min(...lista.map(g => g.rf)) : Infinity;
+      const gFunc = grupos.slice(0, partes.length), gVar = grupos.slice(partes.length);
+      const rf = menor(gFunc);                                      // funções do mesmo tamanho em todos os grupos
+      const rv = Math.min(menor(gVar), nf ? rf * .7 : 60);          // variáveis um pouco menores
+      const P = [], centroDe = [];
+      gFunc.forEach((gr, i) => {
+        if (gf) {
+          const g = gf[i], gg = el('g', { class:'grupo' }, svg), chave = `${c.nome}|grupo|funcoes|${g.nome}`;
+          gg.dataset.gf = g.nome;
+          el('circle', { cx:gr.x, cy:gr.y, r:Rg }, gg);
+          el('text', { x:gr.x, y:gr.y + Rg - 5, 'font-size':Math.max(7, Math.min(13, Rg * .13)) }, gg, g.nome);
+          if (editarGrupos) {
+            chaves.set(chave, () => verGrupo(c, 'funcoes', g.nome));
+            svg.zonas.grupos.push({ tipo:'funcoes', x:gr.x, y:gr.y, r:Rg, nome:g.nome, chave, no:gg });
+          }
+        }
+        const Rfig = gr.n === 1 ? 0 : Math.min(Rin - k * rf, gr.rf / (.36 * menorDistancia(gr.pts)));
+        const pos = p => ({ x:gr.x + p.x * Rfig, y:gr.y + p.y * Rfig });
+        const pts = gr.pts.map(pos);
+        pts.forEach(p => { P.push(p); centroDe.push(gr); });
+        if (!cfg.contorno) return;
+        const gl = el('g', { class:'forma' }, svg);
+        if (!gf && partes.length > 1) el('circle', { cx:gr.x, cy:gr.y, r:Rg }, gl);
+        if (gr.curva) el('polyline', { points:gr.curva.map(pos).map(p => `${p.x},${p.y}`).join(' ') }, gl);
+        gr.linhas.forEach(([a, b]) => el('line', { x1:pts[a].x, y1:pts[a].y, x2:pts[b].x, y2:pts[b].y }, gl));
+      });
+      // grupos de variáveis: cada uma aparece aqui, além da cópia na função que a usa ou no anel da classe
+      gVar.forEach((gr, i) => {
+        const g = gv[i], chave = `${c.nome}|grupo|variaveis|${g.nome}`;
+        const gg = el('g', { class:'grupo vars' }, svg);
+        gg.dataset.gv = g.nome;
+        el('circle', { cx:gr.x, cy:gr.y, r:Rg }, gg);
+        el('circle', { cx:gr.x, cy:gr.y, r:Rg - 4 }, gg);
+        el('text', { x:gr.x, y:gr.y + Rg - 8, 'font-size':Math.max(7, Math.min(13, Rg * .13)) }, gg, g.nome);
+        if (editarGrupos) {
+          chaves.set(chave, () => verGrupo(c, 'variaveis', g.nome));
+          svg.zonas.grupos.push({ tipo:'variaveis', x:gr.x, y:gr.y, r:Rg, nome:g.nome, chave, no:gg });
+        }
+        const Rfig = gr.n === 1 ? 0 : Math.min(Rin - rv - 4, rv / (.36 * menorDistancia(gr.pts)));
+        const pts = gr.pts.map(p => ({ x:gr.x + p.x * Rfig, y:gr.y + p.y * Rfig }));
+        if (cfg.contorno) {
+          const gl = el('g', { class:'forma' }, svg);
+          if (gr.curva) el('polyline', { points:gr.curva.map(p => `${gr.x + p.x * Rfig},${gr.y + p.y * Rfig}`).join(' ') }, gl);
+          gr.linhas.forEach(([a, b]) => el('line', { x1:pts[a].x, y1:pts[a].y, x2:pts[b].x, y2:pts[b].y }, gl));
+        }
+        g.membros.forEach((nome, j) => {
+          const v = c.membros.findIndex((m, k) => ehVar(k) && m.nome === nome), m = c.membros[v];
+          const no = el('g', { transform:`translate(${pts[j].x} ${pts[j].y})` }, svg);
+          el('circle', { r:rv }, no);
+          runa(no, m, Math.max(8, rv * 1.15), rv);
+          editavel(no, m, `${c.nome}|item|${v}|${m.nome}`);
+          no.classList.add(papel(m));
+          no.dataset.r = rv;
+          arrastavel(no, m);
+          if (editarGrupos) svg.zonas.variaveis.push({ ...pts[j], r:rv, nome });
+          registrar(no, { tipo:'v', v, f:-1 });
+        });
+      });
+      ordem.forEach((f, j) => {
+        const m = c.membros[f], g = el('g', { transform:`translate(${P[j].x} ${P[j].y})` }, svg);
+        const w = Math.max(Math.min(9, rf * .4), Math.min(rf * .3, 26));
+        el('circle', { r:rf }, g);
+        el('circle', { r:rf - w }, g);
+        anelDeTexto(el('g', { class:'anel' }, g), m.nome, rf - w / 2, w, 70 + 9 * j, j % 2 === 1, 2);
+        g.dataset.r = rf;
+        runa(g, m, Math.max(Math.min(10, rf), (rf - w) * .95), rf - w);
+        editavel(g, m, `${c.nome}|item|${f}|${m.nome}`);
+        g.classList.add(papel(m));
+        arrastavel(g, m);
+        registrar(g, { tipo:'f', f });
+      });
+      // variáveis: círculos pequenos com o centro sobre o traçado da função (cópia em cada função que as usa)
+      ordem.forEach((f, j) => {
+        const lista = usos.get(f), q = lista.length;
+        if (!q) return;
+        const s = Math.max(Math.min(5, .4 * rf), Math.min(.3 * rf, .9 * rf * Math.sin(Math.PI / Math.max(q, 3))));
+        const o = centroDe[j];                                      // centro do grupo da função
+        const centro = Math.hypot(P[j].x - o.x, P[j].y - o.y) < 1;
+        const a0 = centro ? -Math.PI / 2 : Math.atan2(P[j].y - o.y, P[j].x - o.x);
+        lista.forEach((u, i) => {
+          const a = a0 + i * 2 * Math.PI / q, m = c.membros[u.v];   // espaçadas igualmente em volta da função
+          const g = el('g', { transform:`translate(${P[j].x + rf * Math.cos(a)} ${P[j].y + rf * Math.sin(a)})` }, svg);
+          el('circle', { r:s }, g);
+          runa(g, m, Math.max(8, s * 1.2), s);
+          editavel(g, m, `${c.nome}|item|${u.v}|${m.nome}`);
+          g.classList.add(papel(m));
+          g.dataset.r = s;
+          arrastavel(g, m);
+          if (editarGrupos) svg.zonas.variaveis.push({ x:P[j].x + rf * Math.cos(a), y:P[j].y + rf * Math.sin(a), r:s, nome:m.nome });
+          registrar(g, { tipo:'v', v:u.v, f });
+          g.classList.add('sat');
+        });
+      });
+    }
+  return { nf, partes, manual };
+}
+// classe herdada: um círculo menor fora da classe, ligado por uma linha, como uma lua
+function lua(svg, h) {
+  const R = 170, D = 570;
+  // inclina a linha, se preciso, para não passar em cima de uma biblioteca
+  const n = dados.bibliotecas.length;
+  const livre = graus => dados.bibliotecas.every((b, i) => {
+    const dif = ((-90 + i * 360 / n - graus) % 360 + 540) % 360 - 180;
+    return Math.abs(dif) > Math.asin(Math.min(38, 700 / n) / 354) * 180 / Math.PI + 1;
+  });
+  const ang = ([0, 8, -8, 14, -14, 20, -20].find(livre) ?? 0) * Math.PI / 180;
+  const x = 400 + D * Math.cos(ang), y = 400 + D * Math.sin(ang);
+  el('line', { class:'heranca', x1:400 + 300 * Math.cos(ang), y1:400 + 300 * Math.sin(ang),
+    x2:x - R * Math.cos(ang), y2:y - R * Math.sin(ang) }, svg);
+  el('circle', { cx:x, cy:y, r:R, class:h.externa ? 'her externa' : 'her' }, svg);
+  anelDeTexto(el('g', { class:'her', transform:`translate(${x} ${y})` }, svg), h.nome, R - 11, 19, 130, true);
+  el('circle', { class:'her', cx:x, cy:y, r:R - 22 }, svg);
+  const titulo = el('g', {}, svg);
+  el('text', { x, y:y - R - 12, 'font-size':18 }, titulo, h.nome);
+  if (h.externa) {
+    const xis = el('g', { class:'xis her', 'aria-label':'fora do projeto' }, svg);
+    el('circle', { cx:x, cy:y, r:60 }, xis);                    // área sensível ao mouse
+    el('path', { d:`M${x - 45} ${y - 45}l90 90m0 -90l-90 90` }, xis);
+    xis.onpointerenter = xis.onpointermove = ev => mostrarDica('fora do projeto', ev);
+    xis.onpointerleave = esconderDica;
+    return;
+  }
+  editavel(titulo, h, `${h.nome}|herdada`, () => ler(classeToda(h)));
+  svg.fundos.push({ x, y, r:R, chave:`${h.nome}|herdada`, classe:h });
+  titulo.addEventListener('click', () => irClasse(h));
+  const { nf, partes } = conteudo(svg, h, x, y, R - 22, false);
+  const soma = partes.length > 1 ? ` = ${partes.join(' + ')}` : '';
+  el('text', { x, y:y + R + 22, 'font-size':14 }, svg, `Herdada: ${nf} ${nf === 1 ? 'função' : 'funções'}${soma}`);
+}
+function desenhar() {
+  esconderDica();
+  chaves.clear();
+  const manual = modoManual();
+  document.getElementById('manual').checked = manual;
+  document.getElementById('ajuda').hidden = !manual;
+  main.replaceChildren();
+  if (!dados.classes.length) main.textContent = 'Nenhuma classe neste arquivo. Volte ao editor de texto e crie uma.';
+  for (const c of dados.classes) {
+    const heranca = cfg.heranca && c.heranca;
+    const W = heranca ? 1160 : 800, chave = `${c.nome}:${W}`;
+    const svg = el('svg', { viewBox: vistas.get(chave) || `0 -50 ${W} 850`, 'data-classe': chave, 'data-inicial': `0 -50 ${W} 850` }, main);
+    if (heranca) svg.style.maxWidth = '1100px';
+    const chaveClasse = `${c.nome}|classe`;
+    svg.zonas = { grupos:[], variaveis:[] };
+    svg.fundos = [{ x:400, y:400, r:300, chave:chaveClasse, classe:c }];
+    if (dados.imagens.fundo) el('image', { class:'fundo', href:dados.imagens.fundo, x:0, y:0, width:800, height:800 }, svg);
+    el('circle', { class:'classe', cx:400, cy:400, r:300 }, svg);
+    anelDeTexto(el('g', { transform:'translate(400 400)' }, svg), c.nome, 282, 30, 160, false);
+
+    el('circle', { cx:400, cy:400, r:265 }, svg);
+    const titulo = el('g', {}, svg);
+    el('text', { x:400, y:-24, 'font-size':22 }, titulo, c.nome);
+    editavel(titulo, c, chaveClasse, () => ler(classeToda(c)));
+    titulo.addEventListener('click', () => irClasse(c));
+
+    const { nf, partes } = conteudo(svg, c, 400, 400, 265, true);
+    if (heranca) lua(svg, heranca);
+
+    // zoom: roda do mouse, teclas + e -; arrastar o fundo move
+    const noPonto = e => new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+    const minimo = cfg.codigo ? 6 : 100;
+    const aplicar = (x, y, w) => {
+      w = Math.min(W, Math.max(minimo, w));
+      const h = w * 850 / W;
+      x = Math.min(Math.max(x, 0), W - w); y = Math.min(Math.max(y, -50), 800 - h);
+      const vb = `${x} ${y} ${w} ${h}`;
+      svg.setAttribute('viewBox', vb); vistas.set(chave, vb); detalhar(svg);
+    };
+    svg.zoomEm = (fator, q) => {
+      const v = svg.viewBox.baseVal, k = Math.min(W, Math.max(minimo, v.width * fator)) / v.width;
+      q = q || { x:v.x + v.width / 2, y:v.y + v.height / 2 };
+      aplicar(q.x - (q.x - v.x) * k, q.y - (q.y - v.y) * k, v.width * k);
+    };
+    svg.addEventListener('pointerenter', () => { svgAtivo = svg; });
+    svg.addEventListener('wheel', e => {
+      e.preventDefault();
+      svg.zoomEm(e.deltaY > 0 ? 1.12 : 1 / 1.12, noPonto(e));
+    }, { passive:false });
+    let pan = null, arrasto = null, arrastou = false;
+    const limparArrasto = () => {
+      arrasto?.fantasma?.remove(); arrasto = null;
+      svg.querySelectorAll('.alvo').forEach(x => x.classList.remove('alvo'));
+    };
+    svg.addEventListener('pointerdown', e => {
+      arrastou = false;
+      if (e.button) return;
+      const membro = e.target.closest('[data-membro]');
+      if (membro) { e.preventDefault(); arrasto = { ...membro.dataset, x:e.clientX, y:e.clientY, id:e.pointerId }; }
+      else pan = { x:e.clientX, y:e.clientY, arrastando:false };
+    });
+    svg.addEventListener('pointermove', e => {
+      if (!arrasto) return;
+      if (!e.buttons) return limparArrasto();
+      if (!arrasto.fantasma) {
+        if (Math.hypot(e.clientX - arrasto.x, e.clientY - arrasto.y) < 5) return;
+        arrastou = true; svg.setPointerCapture(arrasto.id); esconderDica();
+        arrasto.fantasma = el('g', { class:'fantasma' }, svg);
+        const r = svg.viewBox.baseVal.width / svg.getBoundingClientRect().width * 18;
+        el('circle', { r }, arrasto.fantasma);
+        el('text', { class:'runa', 'font-size':r * 1.1, 'dominant-baseline':'central' }, arrasto.fantasma, inicial(arrasto.membro));
+      }
+      const p = noPonto(e);
+      arrasto.fantasma.setAttribute('transform', `translate(${p.x} ${p.y})`);
+      svg.zonas.grupos.forEach(z => z.no.classList.toggle('alvo', arrasto.tipo === z.tipo && Math.hypot(p.x - z.x, p.y - z.y) <= z.r));
+    });
+    svg.addEventListener('pointercancel', () => { limparArrasto(); pan = null; });
+    // clique no vazio: grupo (modo manual) ou a classe inteira
+    svg.addEventListener('click', e => {
+      if (arrastou || e.target.closest('.clicavel, .grupo, .xis')) return;
+      const p = noPonto(e), dentro = z => Math.hypot(p.x - z.x, p.y - z.y) <= z.r;
+      const z = svg.zonas.grupos.find(dentro) || svg.fundos.find(dentro);
+      if (z) { fixar(z.chave); if (z.classe) irClasse(z.classe); }
+    });
+    svg.zonas.grupos.forEach(z => { z.no.onclick = () => fixar(z.chave); });
+    svg.addEventListener('pointermove', e => {
+      if (!pan) return;
+      if (!e.buttons) { pan = null; return; }
+      // só vira arrasto depois de alguns pixels, para o clique continuar fixando
+      if (!pan.arrastando) {
+        if (Math.hypot(e.clientX - pan.x, e.clientY - pan.y) < 5) return;
+        pan.arrastando = arrastou = true; svg.setPointerCapture(e.pointerId);
+      }
+      const v = svg.viewBox.baseVal, esc = v.width / svg.getBoundingClientRect().width;
+      aplicar(v.x - (e.clientX - pan.x) * esc, v.y - (e.clientY - pan.y) * esc, v.width);
+      pan.x = e.clientX; pan.y = e.clientY;
+    });
+    svg.addEventListener('pointerup', e => {
+      pan = null;
+      if (arrasto?.fantasma) soltar(svg, c, arrasto.tipo, arrasto.membro, noPonto(e));
+      limparArrasto();
+    });
+
+    if (!modoManual() && partes.length > 1) el('text', { x:400, y:-2, 'font-size':13 }, svg, `${nf} funções = ${partes.join(' + ')}`);
+
+    // cada classe recebe sua cópia das bibliotecas, na circunferência
+    const n = dados.bibliotecas.length;
+    dados.bibliotecas.forEach((b, i) => {
+      const a = -Math.PI / 2 + i * 2 * Math.PI / n;
+      const R = 354, x = 400 + R * Math.cos(a), y = 400 + R * Math.sin(a);
+      const r = Math.min(38, 700 / n), curto = b.nome.split('.').pop();
+      el('line', { class:'lib-lig', x1:400 + 300 * Math.cos(a), y1:400 + 300 * Math.sin(a), x2:400 + (R - r) * Math.cos(a), y2:400 + (R - r) * Math.sin(a) }, svg);
+      const g = el('g', {}, svg);
+      el('circle', { cx:x, cy:y, r }, g);
+      if (dados.imagens.biblioteca) el('image', { href:dados.imagens.biblioteca, x:x - r, y:y - r, width:2 * r, height:2 * r }, g);
+      const t = el('text', { x, y:y + 4, 'font-size':12 }, g, curto);
+      if (curto.length * 7 > r * 1.8) {
+        t.setAttribute('textLength', r * 1.8);
+        t.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+      }
+      el('title', {}, g, b.nome);
+      editavel(g, b, `${c.nome}|lib|${b.nome}`, () => ler({ ...b, inicio:b.inicio, fim:b.fim }));
+    });
+    detalhar(svg);
+  }
+  // o painel continua como estava depois de redesenhar
+  if (!edicao) {
+    if (fixado && chaves.has(fixado)) chaves.get(fixado)(); else limparPainel();
+  }
+}
+document.addEventListener('keydown', e => {
+  if (e.target.closest?.('input, textarea') || e.ctrlKey || e.altKey || e.metaKey) return;
+  const alvo = svgAtivo && svgAtivo.isConnected ? svgAtivo : document.querySelector('svg');
+  if (!alvo) return;
+  if (e.key === '+' || e.key === '=') alvo.zoomEm(1 / 1.25);
+  else if (e.key === '-' || e.key === '_') alvo.zoomEm(1.25);
+  else if (e.key === '0') { alvo.setAttribute('viewBox', alvo.getAttribute('data-inicial')); detalhar(alvo); vistas.delete(alvo.getAttribute('data-classe')); }
+  else return;
+  e.preventDefault();
+});
+onmessage = e => {
+  if (e.data.type === 'lado') {
+    comLado = e.data.aberto;
+    document.body.classList.toggle('com-lado', comLado);
+    if (comLado && !edicao && !fixado?.includes('|grupo|')) limparPainel();
+    document.querySelectorAll('main svg').forEach(detalhar);
+    return;
+  }
+  if (e.data.type === 'resultado') { if (e.data.ok) fecharEdicao(); return; }  // se falhar, mantém o texto
+  dados = e.data; desenhar();
+};
+vscode.postMessage({ type:'ready' });
+</script>
+</body>
+</html>

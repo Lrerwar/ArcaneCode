@@ -33,7 +33,7 @@ ArcaneCode is not intended to replace traditional code editors or debugging tool
 
 ## 🖼️ Screenshots
 
-![Tela inicial do jogo](circulo-magico-0.8.1-fonte/prints/1)
+![Tela inicial do jogo](circulo-magico-0.8.1-fonte/prints/1.png)
 
 
 ### Code transformed into geometry

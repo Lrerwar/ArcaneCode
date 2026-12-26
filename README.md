@@ -1,3 +1,7 @@
+---
+modificado: 26/12/2026 03:18
+criado: 26/12/2026 03:18
+---
 
 # ArcaneCode
 
